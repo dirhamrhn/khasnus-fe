@@ -30,13 +30,14 @@ function Login() {
   const handleEmailLogin = (e) => {
     e.preventDefault();
     
-    // SIMULASI PENGECEKAN ROLE
     if (email === 'admin@khasnusantara.com' && password === 'admin123') {
-      // Jika email dan password adalah milik ADMIN
+      // 1. Simpan tanda pengenal sebagai admin
+      localStorage.setItem('role', 'admin'); 
       alert('Selamat datang kembali, Admin!');
       navigate('/admin/dashboard'); 
     } else if (email !== '' && password !== '') {
-      // Jika email dan password terisi (dianggap sebagai USER BIASA)
+      // 2. Simpan tanda pengenal sebagai user
+      localStorage.setItem('role', 'user');
       navigate('/beranda'); 
     } else {
       alert('Mohon isi email dan kata sandi terlebih dahulu.');

@@ -10,43 +10,47 @@ import Favorit from './pages/Favorit';
 import Profil from './pages/Profil';
 
 // 2. Import Halaman Admin
+// ⚠️ Catatan: Sesuaikan path ini dengan folder aslimu (apakah admin/admin atau admin saja)
 import AdminLayout from './pages/admin/admin/AdminLayout';
 import AdminDashboard from './pages/admin/admin/AdminDashboard';
 import AdminResep from './pages/admin/admin/AdminResep';
 import AdminPengguna from './pages/admin/admin/AdminPengguna';
 import AdminWilayah from './pages/admin/admin/AdminWilayah';
 
+// 👈 TAMBAHKAN IMPORT PROTECTED ROUTE DI SINI
+import ProtectedRoute from './components/ProtectedRoute'; 
+
 function App() {
   return (
     <Router>
       <Routes>
         {/* ==============================
-            RUTE PENGGUNA BIASA (USER)
+            RUTE BEBAS AKSES (TANPA LOGIN)
             ============================== */}
-        {/* Alamat utama langsung membuka halaman Login */}
         <Route path="/" element={<Login />} />
-        
-        {/* Alamat setelah berhasil login */}
-        <Route path="/beranda" element={<Beranda />} />
-        <Route path="/eksplorasi" element={<Eksplorasi />} />
-        
-        {/* Rute dinamis untuk detail resep */}
-        <Route path="/resep/:id" element={<DetailResep />} />
-        
-        {/* Rute Favorit dan Profil */}
-        <Route path="/favorit" element={<Favorit />} />
-        <Route path="/profil" element={<Profil />} />
         <Route path="/daftar" element={<Daftar />} />
 
         {/* ==============================
-            RUTE KHUSUS ADMIN
+            🛡️ RUTE PENGGUNA BIASA (USER BERISI PROTEKSI)
             ============================== */}
-        {/* Semua halaman admin akan dibungkus oleh AdminLayout */}
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route path="dashboard" element={<AdminDashboard />} />
-          <Route path="resep" element={<AdminResep />} />
-          <Route path="pengguna" element={<AdminPengguna />} />
-          <Route path="wilayah" element={<AdminWilayah />} />
+        <Route element={<ProtectedRoute roleRequired="user" />}>
+          <Route path="/beranda" element={<Beranda />} />
+          <Route path="/eksplorasi" element={<Eksplorasi />} />
+          <Route path="/resep/:id" element={<DetailResep />} />
+          <Route path="/favorit" element={<Favorit />} />
+          <Route path="/profil" element={<Profil />} />
+        </Route>
+
+        {/* ==============================
+            🛡️ RUTE KHUSUS ADMIN (BERISI PROTEKSI TINGKAT ADMIN)
+            ============================== */}
+        <Route element={<ProtectedRoute roleRequired="admin" />}>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route path="dashboard" element={<AdminDashboard />} />
+            <Route path="resep" element={<AdminResep />} />
+            <Route path="pengguna" element={<AdminPengguna />} />
+            <Route path="wilayah" element={<AdminWilayah />} />
+          </Route>
         </Route>
 
       </Routes>
