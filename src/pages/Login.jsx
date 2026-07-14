@@ -1,46 +1,78 @@
-import { useState } from 'react'; // 👈 1. Tambahkan import useState
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import logoImg from '../assets/logo.png';
 import foodImg from '../assets/Food.jpg';
-
-// Tambahkan import untuk Google Login & Icon
-import { useGoogleLogin } from '@react-oauth/google';
 import { FcGoogle } from 'react-icons/fc'; 
+import { api } from '../services/api';
 
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
 
-  // 👈 2. Buat state untuk menyimpan inputan user
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
 
-  // Handler Google Login
-  const loginDenganGoogle = useGoogleLogin({
-    onSuccess: (tokenResponse) => {
-      console.log('Login Berhasil, Token:', tokenResponse);
-      // Umumnya login Google diasumsikan sebagai user biasa
-      navigate('/beranda'); 
-    },
-    onError: () => {
-      alert('Login Gagal, silakan coba lagi.');
-    },
-  });
+  // Listener to process Google Login Redirect Parameters
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const token = params.get('token');
+    const userStr = params.get('user');
 
-  // 👈 3. Handler Form Email biasa dengan Pengecekan Peran (Satu Pintu)
-  const handleEmailLogin = (e) => {
+    if (token && userStr) {
+      try {
+        const user = JSON.parse(decodeURIComponent(userStr));
+        localStorage.setItem('token', token);
+        localStorage.setItem('role', user.role);
+        localStorage.setItem('user', JSON.stringify(user));
+        
+        if (user.role === 'admin') {
+          navigate('/admin/dashboard');
+        } else {
+          navigate('/beranda');
+        }
+      } catch (err) {
+        console.error('Failed to parse Google login response', err);
+        setError('Sistem gagal memproses data masuk Google.');
+      }
+    }
+  }, [location, navigate]);
+
+  // Trigger Google redirection to backend Auth
+  const loginDenganGoogle = () => {
+    window.location.href = 'http://127.0.0.1:8000/api/auth/google';
+  };
+
+  // Handler email login using backend Sanctum Auth
+  const handleEmailLogin = async (e) => {
     e.preventDefault();
+    setError('');
     
-    if (email === 'admin@khasnusantara.com' && password === 'admin123') {
-      // 1. Simpan tanda pengenal sebagai admin
-      localStorage.setItem('role', 'admin'); 
-      alert('Selamat datang kembali, Admin!');
-      navigate('/admin/dashboard'); 
-    } else if (email !== '' && password !== '') {
-      // 2. Simpan tanda pengenal sebagai user
-      localStorage.setItem('role', 'user');
-      navigate('/beranda'); 
-    } else {
-      alert('Mohon isi email dan kata sandi terlebih dahulu.');
+    if (email === '' || password === '') {
+      setError('Mohon isi email dan kata sandi terlebih dahulu.');
+      return;
+    }
+
+    try {
+      const response = await api.login(email, password);
+      if (response.status && response.data) {
+        const { user, token } = response.data;
+        localStorage.setItem('token', token);
+        localStorage.setItem('role', user.role);
+        localStorage.setItem('user', JSON.stringify(user));
+        
+        if (user.role === 'admin') {
+          navigate('/admin/dashboard');
+        } else {
+          navigate('/beranda');
+        }
+      } else {
+        setError(response.message || 'Email atau password salah.');
+      }
+    } catch (err) {
+      console.error(err);
+      const msg = err.response?.data?.message || 'Login gagal. Periksa kembali kredensial Anda.';
+      setError(msg);
     }
   };
 
@@ -52,37 +84,41 @@ function Login() {
         <div className="w-full md:w-1/2 p-8 md:p-12 flex flex-col justify-between bg-[#FDF8F5] md:bg-white">
           <div>
             <img src={logoImg} alt="Logo Khas Nusantara" className="h-14 w-auto mb-8 object-contain" />
-            <h1 className="text-3xl font-bold text-[#2C1B18] tracking-tight mb-2">Selamat datang kembali</h1>
+            <h1 className="text-3xl font-bold text-[#2C1B18] tracking-tight mb-2 font-serif">Selamat datang kembali</h1>
             <p className="text-sm text-[#736461] leading-relaxed mb-8">Masuk untuk terus menjelajahi kekayaan warisan seni kuliner Indonesia.</p>
+
+            {error && (
+              <div className="bg-red-50 text-red-600 text-xs rounded-xl p-3 mb-4 border border-red-100 font-sans">
+                {error}
+              </div>
+            )}
             
             <form className="space-y-5" onSubmit={handleEmailLogin}>
               <div>
                 <label className="block text-xs font-semibold text-[#2C1B18] uppercase tracking-wider mb-2">Alamat Email</label>
-                {/* 👈 4. Tambahkan value dan onChange pada input email */}
                 <input 
                   type="email" 
                   required 
                   placeholder="anda@contoh.com" 
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#8A1C14]" 
+                  className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#8A1C14] text-neutral-800" 
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-[#2C1B18] uppercase tracking-wider mb-2">Kata Sandi</label>
-                {/* 👈 5. Tambahkan value dan onChange pada input password */}
                 <input 
                   type="password" 
                   required 
                   placeholder="********" 
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#8A1C14]" 
+                  className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#8A1C14] text-neutral-800" 
                 />
               </div>
 
-              <button type="submit" className="w-full py-3 bg-[#8A1C14] text-white font-semibold rounded-xl shadow-lg hover:bg-[#721610] transition-colors text-sm mt-4">
+              <button type="submit" className="w-full py-3 bg-[#8A1C14] text-white font-semibold rounded-xl shadow-lg hover:bg-[#721610] transition-colors text-sm mt-4 uppercase tracking-wider">
                 Masuk
               </button>
 
@@ -96,8 +132,8 @@ function Login() {
               {/* Tombol Login Google */}
               <button
                 type="button"
-                onClick={() => loginDenganGoogle()}
-                className="w-full py-3 bg-white border border-gray-200 text-gray-700 font-semibold rounded-xl shadow-sm hover:bg-gray-50 transition-colors duration-200 flex items-center justify-center gap-3 text-sm"
+                onClick={loginDenganGoogle}
+                className="w-full py-3 bg-white border border-gray-200 text-gray-700 font-semibold rounded-xl shadow-sm hover:bg-gray-50 transition-colors duration-200 flex items-center justify-center gap-3 text-sm font-sans"
               >
                 <FcGoogle size={20} />
                 Masuk dengan Google

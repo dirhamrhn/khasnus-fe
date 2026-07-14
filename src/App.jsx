@@ -28,6 +28,7 @@ function App() {
             RUTE BEBAS AKSES (TANPA LOGIN)
             ============================== */}
         <Route path="/" element={<Login />} />
+        <Route path="/login" element={<Login />} />
         <Route path="/daftar" element={<Daftar />} />
 
         {/* ==============================

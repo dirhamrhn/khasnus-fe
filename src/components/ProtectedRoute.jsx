@@ -1,12 +1,11 @@
 import { Navigate, Outlet } from 'react-router-dom';
 
 function ProtectedRoute({ roleRequired }) {
-  // SIMULASI CEK LOGIN: Kita ambil data role dari localStorage
-  // Nantinya di aplikasi nyata, ini diganti dengan token dari Backend
+  const token = localStorage.getItem('token');
   const userRole = localStorage.getItem('role'); 
 
-  // Jika tidak ada yang login (role kosong), tendang ke halaman Login
-  if (!userRole) {
+  // Jika tidak ada token atau role kosong, tendang ke halaman Login
+  if (!token || !userRole) {
     return <Navigate to="/" replace />;
   }
 

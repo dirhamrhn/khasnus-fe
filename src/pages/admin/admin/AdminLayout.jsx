@@ -1,11 +1,29 @@
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import logoImg from '../../../assets/logo.png';
+import { api } from '../../../services/api';
+import { FiLogOut } from 'react-icons/fi';
 
 function AdminLayout() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const adminUser = JSON.parse(localStorage.getItem('user') || '{}');
 
-  // Fungsi kecil untuk mengecek menu mana yang sedang aktif
+  // Check active route
   const isActive = (path) => location.pathname.includes(path);
+
+  const handleLogout = async () => {
+    try {
+      await api.logout();
+      navigate('/');
+    } catch (err) {
+      console.error('Admin logout error', err);
+      // Fallback
+      localStorage.removeItem('token');
+      localStorage.removeItem('role');
+      localStorage.removeItem('user');
+      navigate('/');
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#FDF8F5] antialiased text-[#2C1B18] font-sans flex flex-col">
@@ -23,8 +41,17 @@ function AdminLayout() {
           <Link to="/admin/pengguna" className={`${isActive('/pengguna') ? 'text-[#8A1C14] border-b-2 border-[#8A1C14] pb-1' : 'text-[#736461] hover:text-[#8A1C14]'}`}>Pengguna</Link>
           <Link to="/admin/wilayah" className={`${isActive('/wilayah') ? 'text-[#8A1C14] border-b-2 border-[#8A1C14] pb-1' : 'text-[#736461] hover:text-[#8A1C14]'}`}>Wilayah</Link>
         </div>
-        <div className="w-8 h-8 rounded-full bg-[#8A1C14] text-white flex items-center justify-center font-bold text-xs">
-          A
+        <div className="flex items-center gap-4">
+          <div className="w-8 h-8 rounded-full bg-[#8A1C14] text-white flex items-center justify-center font-bold text-xs" title={adminUser.username}>
+            {adminUser.username ? adminUser.username.charAt(0).toUpperCase() : 'A'}
+          </div>
+          <button 
+            onClick={handleLogout}
+            className="flex items-center gap-1 text-[#736461] hover:text-[#8A1C14] text-xs font-semibold"
+            title="Keluar dari Panel Admin"
+          >
+            <FiLogOut size={16} /> <span className="hidden sm:inline">Keluar</span>
+          </button>
         </div>
       </nav>
 
@@ -34,7 +61,7 @@ function AdminLayout() {
       </main>
 
       {/* FOOTER ADMIN */}
-      <footer className="border-t border-[#E8DFD8] py-6 px-12 text-xs text-[#736461] flex justify-between">
+      <footer className="border-t border-[#E8DFD8] py-6 px-12 text-xs text-[#736461] flex justify-between mt-auto">
         <p>© 2026 Khas Nusantara. Panel Admin.</p>
         <div className="flex gap-4">
           <a href="#" className="hover:text-[#8A1C14]">Bantuan</a>

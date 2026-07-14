@@ -6,10 +6,8 @@ import { GoogleOAuthProvider } from '@react-oauth/google'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    {/* Masukkan Client ID yang kamu salin dari Google Cloud ke sini */}
-    <GoogleOAuthProvider clientId="67623550516-709fngsdn1d3hnf9p4p9oih5d54pp9j4.apps.googleusercontent.com">
+    <GoogleOAuthProvider clientId="651229345340-jsp2egnu9ivcmko1bu2v97i1jvkgmpf2.apps.googleusercontent.com">
       <App />
     </GoogleOAuthProvider>
   </React.StrictMode>,
 )
-
